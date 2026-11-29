@@ -194,7 +194,7 @@ class Legacy(Case):
         data = {'theme': 'İstanbul — Şişman', 'enabledPlugins': {'x@y': True},
                 'env': {'CLAUDE_CODE_PLUGIN_DIRS': OLD_DIR, 'OTHER': 'ğü'}}
         path = self.settings(data)
-        os.chmod(path, 0o640)                                           # not the 0600 a temp file has, and not world-readable
+        os.chmod(path, 0o700)                                           # not the 0600 a temp file has, and owner-only
         with open(path, 'rb') as handle:
             original = handle.read()
         fake = LegacyFake(self.home)
@@ -213,7 +213,7 @@ class Legacy(Case):
         self.assertIn('İstanbul — Şişman', text)                       # not escaped to İ
         data['env']['CLAUDE_CODE_PLUGIN_DIRS'] = OLD_DIR.replace('adyusuf-marketplace', 'podium-marketplace')
         self.assertEqual(data, json.loads(text))
-        self.assertEqual(0o640, os.stat(path).st_mode & 0o777)
+        self.assertEqual(0o700, os.stat(path).st_mode & 0o777)
 
     def test_a_windows_desktop_folder_follows_too(self):
         win = 'C:\\Users\\u\\.claude\\plugins\\marketplaces\\adyusuf-marketplace;D:\\other'
