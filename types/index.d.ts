@@ -36,11 +36,14 @@ export type StatusRow = { item: string; state: string; figure: string; waiting: 
 /** The session's status table (scripts/podium_status.py writes it): what runs now, what runs next, the rows. */
 export type StatusData = { now: string; next: string; rows: StatusRow[]; updated: string; budget: string }
 
+// Inside the augmentation `Settings` would name the engine's own export (a loose record), so the slot names ours by alias.
+export type PodiumSettings = Settings
+
 declare module 'claude-code' {
   interface PluginState {
     'podium': {
       /** The effective configuration, read through the plugin's own script; null until the first read. */
-      settings: Settings | null
+      settings: PodiumSettings | null
       /** Why the settings could not be read (script missing, bad JSON); empty when they could. */
       settingsError: string
       /** Problems the script reports about the configuration files (an unreadable or invalid layer); empty when none. */

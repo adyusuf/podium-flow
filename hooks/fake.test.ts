@@ -1,6 +1,8 @@
 // A fake engine `$` for the data-path tests (glue.test.ts, paths.test.ts): it records what the pane runs, toasts, logs
 // and stores, and answers like the installed plugin's podium_config.py. Named `.test.ts` so the coverage step counts it
-// as test code, not as logic of the mod; it holds no test of its own.
+// as test code, not as logic of the mod; its one test (at the end) pins the fake script itself.
+import { expect, test } from 'claude-code/testing'
+
 import type { Engine, Ran } from './port'
 
 export const SCRIPT = '/plugin/scripts/podium_config.py'
@@ -83,3 +85,15 @@ export function fake(answer: Fake['answer'] = () => fail('no answer set')): Fake
 /** The commands the pane ran past the plugin lookup, each as its words after `python3 <script>` or `git`. */
 export const commands = (one: Fake) =>
   one.runs.filter(argv => argv[1] !== '-c').map(argv => (argv[0] === 'git' ? argv.slice(1) : argv.slice(2)).join(' '))
+
+// `claude plugin test` fails a test file that declares no test, so the fake pins the one behaviour every glue test leans on:
+// a `set` lands in this session's layer with --session and in the saved defaults without it, and `show` reads them back.
+test('the fake script writes the session layer with --session and the saved defaults without it', () => {
+  const layers: Layers = { saved: {}, session: {}, project: {} }
+  const run = configScript(layers)
+  run(['python3', SCRIPT, 'set', '--session', 's1', 'mode', 'D'])
+  run(['python3', SCRIPT, 'set', 'push.prod', 'no'])
+  expect(layers.session).toEqual({ mode: 'D' })
+  expect(layers.saved).toEqual({ 'push.prod': false })
+  expect(JSON.parse(run(['python3', SCRIPT, 'show', '--json', '--user']).stdout).values).toEqual({ 'push.prod': false })
+})
