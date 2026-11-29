@@ -140,14 +140,14 @@ class EveryStep(GateProject):
         for tool, extra in (('npm', ''), ('npx', ''), ('dotnet', 'echo "Project x has no vulnerable packages"\n')):
             with open(os.path.join(stub, tool), 'w', encoding='utf-8') as handle:
                 handle.write('#!/bin/sh\necho "%s $*" >> "%s"\n%sexit 0\n' % (tool, self.log, extra))
-            os.chmod(os.path.join(stub, tool), 0o755)
+            os.chmod(os.path.join(stub, tool), 0o700)
         for path, text in (('api/x.csproj', '<Project/>'), ('web/package.json', '{"scripts": {"lint": "x", "build": "x", "test": "x"}}'),
                            ('web/tsconfig.json', '{}'), ('web/node_modules/.keep', ''), ('e2e/.keep', ''), ('SETUP.md', '# Inventory'),
                            ('.env.example', ''), ('scripts/md-size-gate.sh', 'echo md-size >> "%s"\n' % self.log)):
             os.makedirs(os.path.dirname(os.path.join(self.project, path)), exist_ok=True)
             with open(os.path.join(self.project, path), 'w', encoding='utf-8') as handle:
                 handle.write(text)
-        os.chmod(os.path.join(self.project, 'scripts', 'md-size-gate.sh'), 0o755)
+        os.chmod(os.path.join(self.project, 'scripts', 'md-size-gate.sh'), 0o700)
         self.env = dict(os.environ, PATH=stub + os.pathsep + os.environ['PATH'])
         self.conf = (self.measured() + ''.join('%s="echo %s >> %s"\n' % (name, word, self.log)
                      for name, word in (('SECRET_CMD', 'secrets'), ('SAST_CMD', 'sast'), ('BACKCOMPAT_CMD', 'compat'))))
@@ -225,7 +225,7 @@ class NodeTrack(GateProject):
             with open(os.path.join(self.project, name), 'w', encoding='utf-8') as handle:
                 handle.write(text)
         for name in ('.bin/dotnet', '.bin/npx', '.bin/npm', 'scripts/md-size-gate.sh'):
-            os.chmod(os.path.join(self.project, name), 0o755)
+            os.chmod(os.path.join(self.project, name), 0o700)
         conf = (self.measured() + 'SECRET_CMD="true"\nSAST_CMD="true"\nBACKCOMPAT_CMD="true"\nGATE_PARALLEL_NODE=1\n'
                 'ACCEPTED_GAPS="e2e spec check"\nACCEPTED_GAPS_REASON="no e2e suite in the fixture"\n')
         return self.gate(conf, env={'PATH': os.path.join(self.project, '.bin') + os.pathsep + os.environ['PATH']})
