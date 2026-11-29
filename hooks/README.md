@@ -52,8 +52,11 @@ It opens no network connection. The code is split so the drawing and the data pa
 decisions), `notices.ts` (chat lines), `glue.ts` (the data paths: reading the settings, the branches and the status file,
 a press and its queue, the interrupted turn) and `port.ts` (the few engine calls they make, typed so a test hands in a fake
 `$`, plus the plugin-script lookup and the refresh queue); `register.tsx` is the engine glue: the hooks and the drawing.
-Tests: `deno test --sloppy-imports --import-map=scripts/ts-shim/import_map.json hooks/*.test.ts` (152 tests; `fake.test.ts`
-is the shared fake `$`, with no test of its own).
+The engine refuses a module that passes `$` itself on, so `register.tsx` never does: `session.start` builds the port glue.ts
+uses, each entry spelling its own `$.noun.method(...)` call, and every `$.state` reference and `$.env.get` name is a literal
+of that file (`docs/decision-log.md`, 29/11/2026). Check with `claude plugin validate .` before a promotion.
+Tests: `deno test --sloppy-imports --import-map=scripts/ts-shim/import_map.json hooks/*.test.ts` (155 tests; `fake.test.ts`
+is the shared fake `$`, with one test of the fake itself) and `claude plugin test .` (159).
 
 ## The four boxes
 
