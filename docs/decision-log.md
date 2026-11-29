@@ -2456,3 +2456,23 @@ itself starts with `(wip) ` keeps it (the decoration is taken off only when the 
 `-Skey` and `"a\\$HOME"` are read as git and bash read them. L3 was information only. Windows: `shown_path` takes either slash and ignores case
 there, so the relative-path test runs on Windows too; only the `:x.txt` test stays skipped (Windows file names cannot hold
 `:`).
+
+
+## The mod never passes `$` on; glue gets a port built in `session.start` (29/11/2026, engine refusal)
+
+- **Why:** the user's `/podium:panels` drew no boxes: this Claude Code build refuses the whole hooks module when `$` itself is
+  passed as an argument (`claude plugin validate`: "$ itself is passed as an argument (bound, passed, spread, returned or
+  read)"), so the 25/10/2026 rule above ("`$` passed whole, only to functions declared in the file") no longer loads.
+- **Decision (`hooks/register.tsx`):** `$` is never passed, bound, stored or returned; every engine call is spelled
+  `$.noun.method(...)` at its call site. glue.ts keeps its engine-free shape (`Engine` in port.ts): `session.start` builds one
+  object literal whose every entry spells its own call (`run: (argv, init) => $.process.run(argv, init)`, ...) and keeps it in
+  the module (`port`), the `$` whose work may outlive its dispatch (the status poll runs on it too). Other hooks hand that port
+  to glue; before the session starts they refresh nothing. `$.state` references stay literal consts of register.tsx (the port
+  picks the slot by a literal `case 'settings':`, never by reading the const), and `$.env.get` names each variable literally
+  (`PODIUM_STATUS_DIR`, `ADYUSUF_STATUS_DIR`, `USERPROFILE`, `HOME`; any other name reads as unset). A press folds a box with
+  `$.state.get`/`$.state.set` written inside the render hook.
+- **Also:** `types/index.d.ts` names the settings slot `PodiumSettings`: inside `declare module 'claude-code'` the bare
+  `Settings` meant the engine's own loose record, so the pane's reads were untyped. `fake.test.ts` carries one real test,
+  since `claude plugin test` fails a test file that declares none.
+- **Applies to:** every hooks module in this plugin; supersedes the "`$` is passed whole" line of the 25/10/2026 entry.
+- **Checked by:** `claude plugin validate .` (no error), `claude plugin test .` (159 pass), the Deno suite (155 pass).

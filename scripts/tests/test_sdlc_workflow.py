@@ -172,7 +172,7 @@ class WaiversStep(unittest.TestCase):
             handle.write('#!/bin/sh\ncase "$1" in\n  init) mkdir -p "$3" ;;\n'
                          '  -C) case "$3" in fetch) [ -z "$FETCH_FAILS" ] || exit 1 ;;\n'
                          '      checkout) ln -s "%s" "$2/scripts" ;; esac ;;\nesac\nexit 0\n' % os.path.join(ROOT, 'scripts'))
-        os.chmod(os.path.join(self.bin, 'git'), 0o755)
+        os.chmod(os.path.join(self.bin, 'git'), 0o700)
         self.summary = os.path.join(self.project, 'summary.md')
 
     def step(self, settings, **env):
