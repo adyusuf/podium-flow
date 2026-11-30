@@ -40,8 +40,14 @@ async function refreshAll(engine: Engine, again = false) {
 }
 
 const onStart: Hook<'session.start'> = async ($, e, next) => {
-  await $.command.register({ name: 'podium:panels', description: 'Open the podium status, settings, agents and promotion boxes', immediate: true })
+  // The pane opens first and never waits on the command: a refused registration is said in the log and the boxes still fill
+  // (30/11/2026: the engine refused the name with a colon, the hook was skipped whole and the pane stayed empty).
   void $.ui.open({ id: BOXES, title: TITLE })
+  try {
+    await $.command.register({ name: 'podium-panels', description: 'Open the podium status, settings, agents and promotion boxes', immediate: true })
+  } catch (error) {
+    $.ui.log(`podium: /podium-panels was not registered: ${String(error).slice(0, 200)}`)
+  }
   const engine: Engine = {
     process: { run: (argv, init) => $.process.run(argv, init) },
     state: {
@@ -147,6 +153,9 @@ const onRender: Hook<'ui.render'> = async ($, e) => {
 
 export const register: Register = on => {
   on('session.start', onStart)
+  // The mod's own command (the engine takes letters, digits, _ and - in a name), and the plugin's command file
+  // (commands/panels.md, /podium:panels), which the mod answers where it runs so the file's fallback text is not sent.
+  on('command.run', { command: 'podium-panels' }, onPanels)
   on('command.run', { command: 'podium:panels' }, onPanels)
   on('turn.complete', onTurnComplete)
   on('tool.call', { tool: 'Bash' }, onShell)
