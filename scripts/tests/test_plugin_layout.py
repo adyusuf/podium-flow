@@ -139,10 +139,32 @@ class RootPluginTest(unittest.TestCase):
         manifest = json.loads(read('.claude-plugin', 'plugin.json'))
         self.assertEqual(manifest['types'], './types/index.d.ts')
         self.assertTrue(os.path.isfile(os.path.join(REPO, 'types', 'index.d.ts')))
-        self.assertIn("name: 'podium:panels'", read('hooks', 'register.tsx'))
-        # Typed while a turn runs, /podium:panels runs beside it instead of waiting for it (09/11/2026); the spec stays a
+        self.assertIn("name: 'podium-panels'", read('hooks', 'register.tsx'))
+        # Typed while a turn runs, /podium-panels runs beside it instead of waiting for it (09/11/2026); the spec stays a
         # literal so `claude plugin validate` sees the hook answers its own command.
         self.assertIn("immediate: true })", read('hooks', 'register.tsx'))
+
+    def test_every_command_the_mod_registers_has_a_name_the_engine_takes(self):
+        # The engine takes letters, digits, _ and - (up to 64). A name with a colon made it skip session.start whole, so
+        # the pane opened empty (30/11/2026).
+        source = read('hooks', 'register.tsx')
+        names = re.findall(r"\$\.command\.register\(\{\s*name:\s*'([^']*)'", source)
+        self.assertEqual(names, ['podium-panels'])
+        for name in names:
+            self.assertRegex(name, r'^[A-Za-z0-9_-]{1,64}$')
+
+    def test_the_pane_opens_before_the_command_is_registered_and_a_refusal_is_caught(self):
+        # A refused registration must never leave the boxes empty: the pane opens first and the call sits in a try.
+        source = read('hooks', 'register.tsx')
+        opened, registered = source.index('void $.ui.open('), source.index('$.command.register(')
+        self.assertLess(opened, registered)
+        self.assertRegex(source, r'try \{\s*await \$\.command\.register\(')
+
+    def test_the_mod_answers_the_command_file_too(self):
+        # /podium:panels is commands/panels.md; where the mod runs, it answers that name as well as its own.
+        source = read('hooks', 'register.tsx')
+        for name in ('podium-panels', 'podium:panels'):
+            self.assertIn(f"on('command.run', {{ command: '{name}' }}, onPanels)", source)
 
     def test_panels_command_exists_as_a_file_so_it_is_there_where_mods_do_not_load(self):
         # The mod registers /podium:panels only where it runs; the file is the fallback everywhere else.

@@ -2476,3 +2476,18 @@ there, so the relative-path test runs on Windows too; only the `:x.txt` test sta
   since `claude plugin test` fails a test file that declares none.
 - **Applies to:** every hooks module in this plugin; supersedes the "`$` is passed whole" line of the 25/10/2026 entry.
 - **Checked by:** `claude plugin validate .` (no error), `claude plugin test .` (159 pass), the Deno suite (155 pass).
+
+## The mod's command is `podium-panels`; the pane never waits on it (30/11/2026, engine refusal)
+
+- **Why:** the user's pane opened empty. Claude Code 2.1.331 (the desktop app's build) refuses a `$.command.register` name
+  holding a colon ("name is letters, digits, _ or -"), so `session.start` threw at its first line and was skipped whole: no
+  pane opened by the mod, no port, no settings, promotion or status read. The 2.1.308 CLI took the name, so
+  `claude plugin validate` and `claude plugin test` there said nothing.
+- **Decision (`hooks/register.tsx`):** the mod registers `podium-panels`. `$.ui.open` runs first and the registration sits
+  in a `try`: a refusal is one `$.ui.log` line and the boxes still fill. The `command.run` hook answers both `podium-panels`
+  and `podium:panels` (the name of `commands/panels.md`), so `/podium:panels` still opens the pane where the mod runs.
+- **Applies to:** every command a hooks module of this plugin registers; nothing that must run at session start comes after
+  a call that may be refused.
+- **Checked by:** a headless 2.1.331 session with `--debug-file` (before: `session.start hook skipped: threw ...`; after:
+  `session.start settled`, both commands answered `podium boxes opened.`), `scripts/tests/test_plugin_layout.py` (the name
+  rule, the order, both matchers). Not checked: the pane drawn in the desktop app itself.
