@@ -24,7 +24,9 @@ All of them run locally; none opens a network connection.
 ## The mod (`register.tsx`)
 
 `hooks.json` also lists `register.tsx` under `modules`: a Claude Code mod that opens one pane, titled `podium`, in the
-right-hand rail of the desktop app when a session starts, and answers `/podium:panels`. The command is registered
+right-hand rail of the desktop app when a session starts, and answers `/podium-panels` (its own command; the engine takes
+letters, digits, `_` and `-` in a name) and `/podium:panels` (the plugin's command file). The pane opens before the command
+is registered and a refused registration is only a log line, so the boxes never stay empty over it (30/11/2026). The command is registered
 `immediate` (09/11/2026): typed while a turn runs, the engine runs it at once beside the turn instead of holding it for
 the turn's end; that this keeps the desktop from stopping the turn is not yet checked live. In a client that does not load
 mods, the command prints the same settings as a table instead ([`commands/panels.md`](../commands/panels.md)).
